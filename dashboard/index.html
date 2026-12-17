@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Process Engine Dashboard</title>
+<meta name="claude:search" content="A dark teal sci-fi analytics dashboard with a glowing purple orb and flowing particle streams in a banner, four glass cards with scanning progress and result counts, and a floating bottom navigation pill. Resembles a futuristic search or intelligence console. All text is placeholder and configurable.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --teal:#2ee6c8;
+  --teal-soft:#35d9c0;
+  --teal-dim:#1c8f93;
+  --navy:#041326;
+  --card-top:#2a8a99;
+  --card-bot:#10506b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Montserrat',system-ui,sans-serif;
+  background:#02090f;
+  color:var(--teal);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+.app{
+  position:relative;
+  min-height:100vh;
+  background:
+    radial-gradient(1200px 500px at 50% 0%, rgba(40,170,190,.45), transparent 70%),
+    linear-gradient(180deg,#0e5566 0%, #0b3f56 22%, #082a46 50%, #051a33 75%, #031020 100%);
+  padding-bottom:120px;
+}
+
+/* ---------- header ---------- */
+.topbar{
+  height:64px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 38px 0 40px;position:relative;z-index:5;
+}
+.tb-left{display:flex;align-items:center;gap:16px}
+.logo{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 50%, #5b2fc9 0 38%, #1a0d3a 40% 100%);
+  border:1.5px dashed #8a5cf0;box-shadow:0 0 12px rgba(130,80,240,.5)}
+.logo::after{content:"";width:12px;height:12px;border-radius:50%;background:#b894ff;box-shadow:0 0 8px #b894ff}
+.engine{
+  display:flex;align-items:center;gap:14px;height:34px;padding:0 18px 0 14px;border-radius:20px;
+  background:rgba(20,110,130,.55);border:1px solid rgba(80,220,220,.25);
+  font-size:8px;letter-spacing:.12em;font-weight:600;color:rgba(160,235,235,.75);cursor:pointer;
+}
+.engine b{font-size:13px;letter-spacing:.06em;color:#dffcff;font-weight:800}
+.engine svg{width:10px;height:10px;fill:#dffcff}
+.tb-right{display:flex;align-items:center;gap:18px;color:var(--teal-soft)}
+.tb-right svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tb-sep{width:1px;height:24px;background:rgba(120,220,220,.3);margin:0 2px}
+.user{display:flex;align-items:center;gap:10px;font-size:10px;font-weight:600;color:#bff6ef}
+
+/* ---------- banner ---------- */
+.banner{position:relative;height:214px;margin-top:-6px;z-index:2}
+.banner svg,.banner canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+
+/* ---------- prompt ---------- */
+.prompt{padding:6px 52px 0;position:relative;z-index:3}
+.prompt h1{font-size:23px;font-weight:700;color:var(--teal);letter-spacing:.005em;text-shadow:0 0 14px rgba(46,230,200,.25)}
+.prompt p{font-size:20px;font-weight:500;color:#58cdbd;margin-top:6px;opacity:.9}
+.dots::after{content:".";animation:dots 1.4s steps(1) infinite}
+@keyframes dots{0%{content:"."}33%{content:".."}66%{content:"..."}}
+
+/* ---------- cards ---------- */
+.cards{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:26px;
+  padding:32px 52px 0;align-items:stretch;position:relative;z-index:3;
+}
+.card{
+  display:flex;flex-direction:column;min-height:470px;
+  border-radius:20px;overflow:hidden;
+  background:linear-gradient(180deg,#1f7f93 0%, #17657f 40%, #0f4668 100%);
+  border:1px solid rgba(110,230,230,.22);
+  box-shadow:0 14px 34px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.card-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px 0 22px;height:56px;
+  background:linear-gradient(180deg,rgba(80,200,210,.55),rgba(50,160,180,.45));
+  border-bottom:1px solid rgba(150,240,240,.18);
+}
+.card-head h2{font-size:15px;font-weight:700;color:#7ff5e0;letter-spacing:.005em}
+.spin{width:26px;height:26px;position:relative;animation:rot 2.4s linear infinite}
+.spin i{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#7ff5e0}
+@keyframes rot{to{transform:rotate(360deg)}}
+.card-body{padding:16px 22px 0;flex:1;display:flex;flex-direction:column}
+.scan{display:flex;justify-content:space-between;align-items:flex-start;color:var(--teal)}
+.scan .lbl{font-size:10px;font-weight:800;letter-spacing:.04em}
+.scan .pct{font-size:10.5px;font-weight:800}
+.scan-sub{font-size:11px;font-weight:600;color:#6fe3cf;margin:4px 0 0 12px;opacity:.9;min-height:14px}
+.res-title{font-size:15px;font-weight:700;color:#4fe8cf;margin:30px 0 14px}
+.res{list-style:none}
+.res li{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;color:#5fe1cf;padding:6.5px 0}
+.res li span:last-child{color:#7ff5e0}
+.btn{
+  margin:auto 0 0;display:block;width:100%;height:36px;border-radius:20px;
+  border:2px solid #25e1c8;background:rgba(5,40,70,.55);color:#4fe8cf;
+  font:700 13px 'Montserrat',sans-serif;letter-spacing:.01em;cursor:default;
+  box-shadow:0 0 12px rgba(37,225,200,.18);
+}
+.card-foot{padding:22px 24px 26px}
+
+/* ---------- bottom nav ---------- */
+.nav{
+  position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:10;
+  display:flex;align-items:center;gap:30px;height:62px;padding:0 34px;border-radius:32px;
+  background:linear-gradient(180deg,rgba(40,140,160,.85),rgba(25,105,130,.85));
+  border:1px solid rgba(120,230,230,.25);box-shadow:0 8px 26px rgba(0,0,0,.45);
+  backdrop-filter:blur(6px);
+}
+.nav button{background:none;border:0;cursor:pointer;color:#52dccb;display:grid;place-items:center;padding:6px}
+.nav button.on{color:#7ff5e0;filter:drop-shadow(0 0 6px rgba(127,245,224,.6))}
+.nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.nav button.on svg{fill:rgba(127,245,224,.25)}
+
+@media (max-width:1100px){
+  .cards{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:620px){
+  .cards{grid-template-columns:1fr;padding:24px 18px 0}
+  .prompt{padding:6px 18px 0}
+  .topbar{padding:0 16px}
+  .user span{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="tb-left">
+      <div class="logo"></div>
+      <div class="engine">PROCESS ENGINE <b id="engineName">XXX</b>
+        <svg viewBox="0 0 10 10"><path d="M1 3l4 4 4-4z"/></svg>
+      </div>
+    </div>
+    <div class="tb-right">
+      <svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z" fill="currentColor" stroke="none"/><path d="M10 20a2 2 0 0 0 4 0" /></svg>
+      <svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" fill="currentColor" stroke="none"/></svg>
+      <div class="tb-sep"></div>
+      <div class="user">
+        <svg viewBox="0 0 24 24" style="width:24px;height:24px"><circle cx="12" cy="12" r="10.5"/><circle cx="12" cy="9.5" r="3.3"/><path d="M5.5 19c1.6-3 4-4 6.5-4s4.9 1 6.5 4"/></svg>
+        <span id="welcome">Welkom terug, Naam</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="banner" id="banner">
+    <svg id="frame"></svg>
+    <canvas id="streams"></canvas>
+    <canvas id="orb"></canvas>
+  </section>
+
+  <section class="prompt">
+    <h1 id="promptTitle">Titel van de opdracht</h1>
+    <p id="status">Bezig<span class="dots"></span></p>
+  </section>
+
+  <section class="cards" id="cards"></section>
+
+  <nav class="nav">
+    <button class="on" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5h4v5"/></svg></button>
+    <button aria-label="Zoeken"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg></button>
+    <button aria-label="Lagen"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/></svg></button>
+    <button aria-label="Inbox"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 14h5l1.5 2.5h4l1.5-2.5h5"/></svg></button>
+  </nav>
+</div>
+
+<script>
+/* ===================================================================
+   PLAATSHOUDER-TEKST — vervang hier alle teksten
+   =================================================================== */
+const CONFIG = {
+  engineName: "XXX",
+  welcome: "Welkom terug, Naam",
+  promptTitle: "Titel van de opdracht",
+  status: "Bezig",
+  button: "Resultaten samenvoegen...",
+  cards: [
+    { title:"Categorie 1", scanning:"Onderdeel A ...", resultsTitle:"Resultaten",
+      items:[["Item 1",3],["Item 2",2],["Item 3",4],["Item 4",2],["Item 5",14],["Item 6",21]] },
+    { title:"Categorie 2", scanning:"Onderdeel B ...", resultsTitle:"Resultaten",
+      items:[["Item 1",2],["Item 2",4],["Item 3",2],["Item 4",7],["Item 5",46],["Item 6",2],["Item 7",4],["Item 8",12]] },
+    { title:"Categorie 3", scanning:"Onderdeel C ...", resultsTitle:"Resultaten",
+      items:[["Item 1",4],["Item 2",76],["Item 3",5],["Item 4",1],["Item 5",3],["Item 6",5]] },
+    { title:"Categorie 4", scanning:"Onderdeel D ...", resultsTitle:"Resultaten",
+      items:[["Item 1",2],["Item 2",1],["Item 3",1],["Item 4",2]] }
+  ],
+  scanLabel: "SCANNEN"
+};
+
+/* ---------- tekst invullen ---------- */
+document.getElementById('engineName').textContent = CONFIG.engineName;
+document.getElementById('welcome').textContent = CONFIG.welcome;
+document.getElementById('promptTitle').textContent = CONFIG.promptTitle;
+document.getElementById('status').firstChild.textContent = CONFIG.status;
+
+const cardsEl = document.getElementById('cards');
+const pctEls = [];
+CONFIG.cards.forEach(c=>{
+  const dots = Array.from({length:8},(_,i)=>{
+    const a = i/8*Math.PI*2, r = 10;
+    const s = 0.6 + 0.4*(i/7);
+    return `<i style="transform:translate(${(Math.cos(a)*r).toFixed(1)}px,${(Math.sin(a)*r).toFixed(1)}px) scale(${s});opacity:${.35+.65*i/7}"></i>`;
+  }).join('');
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="card-head"><h2>${c.title}</h2><div class="spin">${dots}</div></div>
+    <div class="card-body">
+      <div class="scan"><span class="lbl">${CONFIG.scanLabel}</span><span class="pct">0%</span></div>
+      <div class="scan-sub">${c.scanning}</div>
+      <div class="res-title">${c.resultsTitle}</div>
+      <ul class="res">${c.items.map(i=>`<li><span>${i[0]}</span><span>${i[1]}</span></li>`).join('')}</ul>
+      <div class="card-foot" style="margin-top:auto"><button class="btn">${CONFIG.button}</button></div>
+    </div>`;
+  cardsEl.appendChild(el);
+  pctEls.push(el.querySelector('.pct'));
+});
+/* voortgang tot 99% */
+(function(){
+  const t0 = performance.now(), durs = [2600,3200,2900,3500];
+  function tick(now){
+    let done = true;
+    pctEls.forEach((e,i)=>{
+      const p = Math.min(99, Math.round(99*(1-Math.pow(1-Math.min(1,(now-t0)/durs[i]),3))));
+      e.textContent = p+'%'; if(p<99) done=false;
+    });
+    if(!done) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+
+/* ===================================================================
+   Banner: frame (svg) + stromen (canvas) + orb (canvas)
+   =================================================================== */
+const banner = document.getElementById('banner');
+const frame  = document.getElementById('frame');
+const cs = document.getElementById('streams');
+const co = document.getElementById('orb');
+const sctx = cs.getContext('2d');
+const octx = co.getContext('2d');
+let W=0,H=0,CX=0,CY=0,R=0,DPR=1;
+const TOP=84, BOT=172;           // band lijnen
+function layout(){
+  DPR = Math.min(2, window.devicePixelRatio||1);
+  W = banner.clientWidth; H = banner.clientHeight;
+  CX = W/2; CY = 106; R = 96;
+  [cs,co].forEach(c=>{c.width=W*DPR;c.height=H*DPR});
+  sctx.setTransform(DPR,0,0,DPR,0,0);
+  octx.setTransform(DPR,0,0,DPR,0,0);
+  const k = 175;                 // halve breedte van de uitsparing
+  const top = `M0,${TOP} H${CX-k-40} C${CX-k+10},${TOP} ${CX-130},9 ${CX-55},9 H${CX+55} C${CX+130},9 ${CX+k-10},${TOP} ${CX+k+40},${TOP} H${W}`;
+  const botR = `H${CX+k+40} C${CX+k-10},${BOT} ${CX+130},${H-6} ${CX+55},${H-6} H${CX-55} C${CX-130},${H-6} ${CX-k+10},${BOT} ${CX-k-40},${BOT} H0`;
+  frame.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  frame.innerHTML = `
+    <defs>
+      <linearGradient id="bandFill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#05213a"/><stop offset="1" stop-color="#03142a"/>
+      </linearGradient>
+      <filter id="glow"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <path d="${top} V${BOT} ${botR} Z" fill="url(#bandFill)"/>
+    <path d="${top}" fill="none" stroke="#2ee6c8" stroke-width="2" filter="url(#glow)" opacity=".95"/>
+    <path d="M${W},${BOT} ${botR}" fill="none" stroke="#2ee6c8" stroke-width="2" filter="url(#glow)" opacity=".95"/>
+    <circle cx="${CX}" cy="${CY}" r="${R+8}" fill="#030f20" stroke="#2ee6c8" stroke-width="2.5" filter="url(#glow)"/>
+  `;
+}
+layout();
+addEventListener('resize',layout);
+
+/* ---------- eenvoudige deterministische ruis ---------- */
+const N = 70;
+const strands = Array.from({length:N},(_,i)=>({
+  f1:.006+Math.random()*.012, f2:.02+Math.random()*.03, f3:.05+Math.random()*.05,
+  p1:Math.random()*6.28,p2:Math.random()*6.28,p3:Math.random()*6.28,
+  s1:.4+Math.random()*.8, s2:.8+Math.random()*1.4, s3:1.2+Math.random()*2,
+  a:.35+Math.random()*.65, off:(Math.random()-.5)*2, w:.5+Math.random()*1.1,
+  al:.25+Math.random()*.6
+}));
+function drawStreams(t){
+  sctx.clearRect(0,0,W,H);
+  sctx.globalCompositeOperation='lighter';
+  const mid=(TOP+BOT)/2, half=(BOT-TOP)/2;
+  const innerGap = R+14;
+  for(const side of [-1,1]){
+    const len = CX-innerGap;
+    for(const s of strands){
+      sctx.beginPath();
+      const steps = Math.max(40, Math.floor(len/6));
+      for(let i=0;i<=steps;i++){
+        const u=i/steps;                // 0 = buitenrand, 1 = bij orb
+        const x = side<0 ? u*len : W-u*len;
+        const env = .45+.55*Math.pow(u,.7); // groeit naar orb
+        const x2 = x*(side<0?1:-1);
+        const y = mid + s.off*half*.35*env
+          + (Math.sin(x2*s.f1+s.p1+t*s.s1*.6)*.9
+          + Math.sin(x2*s.f2+s.p2+t*s.s2*.8)*.55
+          + Math.sin(x2*s.f3+s.p3+t*s.s3)*.25) * half*1.05*s.a*env;
+        i?sctx.lineTo(x,y):sctx.moveTo(x,y);
+      }
+      sctx.strokeStyle=`rgba(60,240,210,${s.al*.85})`;
+      sctx.lineWidth=s.w;
+      sctx.stroke();
+    }
+  }
+  // zachte gloed
+  const g = sctx.createLinearGradient(0,0,W,0);
+  g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(.12,'rgba(0,0,0,0)');
+  g.addColorStop(.88,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');
+  sctx.globalCompositeOperation='destination-out';
+  sctx.fillStyle=g;sctx.fillRect(0,0,W,H);
+}
+
+/* ---------- orb ---------- */
+const orbLines = Array.from({length:22},(_,i)=>({
+  a:Math.random()*6.28,b:Math.random()*6.28,
+  fa:.4+Math.random()*1.1, fb:.3+Math.random()*1.2,
+  ra:.35+Math.random()*.6, rb:.35+Math.random()*.6,
+  ph:Math.random()*6.28, w:.6+Math.random()*1.1,
+  al:.35+Math.random()*.6
+}));
+function drawOrb(t){
+  octx.clearRect(0,0,W,H);
+  octx.save();
+  octx.beginPath();octx.arc(CX,CY,R,0,Math.PI*2);octx.clip();
+  const g = octx.createRadialGradient(CX-R*.1,CY+R*.1,R*.1,CX,CY,R);
+  g.addColorStop(0,'#c23cf0');g.addColorStop(.55,'#9a2fe0');g.addColorStop(.9,'#7424c4');g.addColorStop(1,'#d65cf0');
+  octx.fillStyle=g;octx.fillRect(CX-R,CY-R,2*R,2*R);
+  // rasterachtige textuur
+  octx.globalAlpha=.07;octx.fillStyle='#000';
+  for(let y=CY-R;y<CY+R;y+=4)octx.fillRect(CX-R,y,2*R,1);
+  octx.globalAlpha=1;
+  // wervelende lijnen
+  octx.globalCompositeOperation='lighter';
+  for(const l of orbLines){
+    octx.beginPath();
+    for(let i=0;i<=90;i++){
+      const u=i/90, ang=u*Math.PI*2*l.ra*2+l.a+t*.25*l.fa;
+      const rad = R*.92*(.3+.7*Math.abs(Math.sin(u*Math.PI*l.rb*2+l.b+t*.35*l.fb+l.ph)))*(.5+.5*Math.sin(u*Math.PI));
+      const x=CX+Math.cos(ang)*rad, y=CY+Math.sin(ang*1.0+Math.sin(t*.3+l.ph)*.6)*rad;
+      i?octx.lineTo(x,y):octx.moveTo(x,y);
+    }
+    octx.strokeStyle=`rgba(190,255,245,${l.al*.7})`;octx.lineWidth=l.w;octx.stroke();
+  }
+  // binnenste gloed
+  const gl=octx.createRadialGradient(CX,CY,0,CX,CY,R);
+  gl.addColorStop(0,'rgba(255,170,255,.18)');gl.addColorStop(1,'rgba(0,0,0,0)');
+  octx.fillStyle=gl;octx.fillRect(CX-R,CY-R,2*R,2*R);
+  octx.restore();
+  // deeltjes die om de orb heen kronkelen
+  octx.globalCompositeOperation='lighter';
+  for(let k=0;k<26;k++){
+    octx.beginPath();
+    const ph=k*.9;
+    for(let i=0;i<=40;i++){
+      const u=i/40, ang=-1.9+u*1.3+Math.sin(t*.5+ph)*.15+(k%2?3.3:0);
+      const rad=R+3+Math.sin(u*9+t*1.2+ph)*10+ (k%5)*2;
+      const x=CX+Math.cos(ang)*rad, y=CY+Math.sin(ang)*rad;
+      i?octx.lineTo(x,y):octx.moveTo(x,y);
+    }
+    octx.strokeStyle='rgba(160,255,240,.35)';octx.lineWidth=.8;octx.stroke();
+  }
+  octx.globalCompositeOperation='source-over';
+}
+
+function loop(ms){
+  const t=ms/1000;
+  drawStreams(t);drawOrb(t);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
