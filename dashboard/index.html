@@ -219,6 +219,16 @@ body{
 .nav button:hover{transform:translateY(-4px) scale(1.1);background:rgba(255,255,255,.1)}
 .nav button.on{background:rgba(46,230,200,.2);box-shadow:inset 0 0 0 1px rgba(127,245,224,.5),0 0 20px rgba(46,230,200,.35)}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+.msg{display:none;margin-top:18px;max-width:900px;padding:16px 22px;border-radius:18px;
+  background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.2);
+  backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);
+  box-shadow:0 12px 34px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.3);
+  font-size:15px;line-height:1.55;font-weight:500;color:#e2fff9;white-space:pre-wrap}
+.msg.show{display:block;animation:rise .6s both cubic-bezier(.2,.8,.2,1)}
+.msg-tag{display:flex;align-items:center;gap:8px;font-size:9.5px;font-weight:800;letter-spacing:.18em;color:#7ff5e0;margin-bottom:8px}
+.msg-tag i{width:7px;height:7px;border-radius:50%;background:#2ee6c8;box-shadow:0 0 10px #2ee6c8;animation:blink 1.4s infinite}
+#msgText::after{content:"▍";color:#7ff5e0;animation:blink 1s steps(1) infinite;margin-left:2px}
 </style>
 </head>
 <body>
@@ -252,7 +262,8 @@ body{
 
   <section class="prompt">
     <h1 id="promptTitle">Titel van de opdracht</h1>
-    <p id="status">Bezig<span class="dots"></span></p>
+    <p id="status"><span id="statusText"></span><span class="dots"></span></p>
+    <div class="msg" id="msgBox"><div class="msg-tag"><i></i> AGENT</div><div id="msgText"></div></div>
   </section>
 
   <section class="cards" id="cards"></section>
@@ -288,55 +299,106 @@ const CONFIG = {
   scanLabel: "SCANNEN"
 };
 
-/* ---------- tekst invullen ---------- */
-document.getElementById('engineName').textContent = CONFIG.engineName;
-document.getElementById('welcome').textContent = CONFIG.welcome;
-document.getElementById('promptTitle').textContent = CONFIG.promptTitle;
-document.getElementById('status').firstChild.textContent = CONFIG.status;
+/* ---------- live weergave (agent schrijft via database) ---------- */
+const $ = id => document.getElementById(id);
+const cardsEl = $('cards');
+let pctEls = [], barEls = [], progTargets = [], cardsKey = '', msgKey = '', typeTimer = null, progRaf = 0;
 
-const cardsEl = document.getElementById('cards');
-const pctEls = [], barEls = [];
-CONFIG.cards.forEach(c=>{
-  const dots = Array.from({length:8},(_,i)=>{
-    const a = i/8*Math.PI*2, r = 10;
-    const s = 0.6 + 0.4*(i/7);
-    return `<i style="transform:translate(${(Math.cos(a)*r).toFixed(1)}px,${(Math.sin(a)*r).toFixed(1)}px) scale(${s});opacity:${.35+.65*i/7}"></i>`;
-  }).join('');
-  const el = document.createElement('article');
-  el.className = 'card';
-  el.innerHTML = `
-    <div class="card-head"><h2>${c.title}</h2><div class="spin">${dots}</div></div>
-    <div class="card-body">
-      <div class="scan"><span class="lbl">${CONFIG.scanLabel}</span><span class="pct">0%</span></div>
-      <div class="bar"><b></b></div>
-      <div class="scan-sub">${c.scanning}</div>
-      <div class="res-title">${c.resultsTitle}</div>
-      <ul class="res">${c.items.map((i,n)=>`<li style="animation-delay:${.8+n*.08}s"><span>${i[0]}</span><span data-n="${i[1]}">0</span></li>`).join('')}</ul>
-      <div class="card-foot" style="margin-top:auto"><button class="btn">${CONFIG.button}</button></div>
-    </div>`;
-  cardsEl.appendChild(el);
-  pctEls.push(el.querySelector('.pct'));barEls.push(el.querySelector('.bar b'));
-  el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();el.style.setProperty('--mx',(e.clientX-r.left)+'px');el.style.setProperty('--my',(e.clientY-r.top)+'px')});
-});
-/* voortgang tot 99% */
-(function(){
-  const t0 = performance.now(), durs = [2600,3200,2900,3500];
-  function tick(now){
+function typewrite(el, text){
+  clearInterval(typeTimer);
+  el.textContent = '';
+  let i = 0;
+  typeTimer = setInterval(()=>{
+    i += 2; el.textContent = text.slice(0,i);
+    if(i >= text.length){ clearInterval(typeTimer); el.textContent = text; }
+  }, 18);
+}
+
+function buildCards(st){
+  cardsEl.textContent = '';
+  pctEls = []; barEls = []; progTargets = [];
+  (st.cards||[]).forEach(c=>{
+    const el = document.createElement('article');
+    el.className = 'card';
+    const dots = Array.from({length:8},(_,i)=>{
+      const a = i/8*Math.PI*2, r = 10, sc = 0.6 + 0.4*(i/7);
+      return `<i style="transform:translate(${(Math.cos(a)*r).toFixed(1)}px,${(Math.sin(a)*r).toFixed(1)}px) scale(${sc});opacity:${.35+.65*i/7}"></i>`;
+    }).join('');
+    el.innerHTML = `
+      <div class="card-head"><h2></h2><div class="spin">${dots}</div></div>
+      <div class="card-body">
+        <div class="scan"><span class="lbl"></span><span class="pct">0%</span></div>
+        <div class="bar"><b></b></div>
+        <div class="scan-sub"></div>
+        <div class="res-title"></div>
+        <ul class="res"></ul>
+        <div class="card-foot" style="margin-top:auto"><button class="btn"></button></div>
+      </div>`;
+    el.querySelector('h2').textContent = c.title ?? '';
+    el.querySelector('.lbl').textContent = st.scanLabel ?? '';
+    el.querySelector('.scan-sub').textContent = c.scanning ?? '';
+    el.querySelector('.res-title').textContent = c.resultsTitle ?? '';
+    el.querySelector('.btn').textContent = st.button ?? '';
+    const ul = el.querySelector('.res');
+    (c.items||[]).forEach((it,n)=>{
+      const li = document.createElement('li');
+      li.style.animationDelay = (.8+n*.08)+'s';
+      const a = document.createElement('span'), b = document.createElement('span');
+      a.textContent = it[0] ?? ''; b.textContent = '0'; b.dataset.n = +it[1] || 0;
+      li.append(a,b); ul.appendChild(li);
+    });
+    cardsEl.appendChild(el);
+    pctEls.push(el.querySelector('.pct')); barEls.push(el.querySelector('.bar b'));
+    progTargets.push(Math.max(0,Math.min(100, c.progress ?? 99)));
+    el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();el.style.setProperty('--mx',(e.clientX-r.left)+'px');el.style.setProperty('--my',(e.clientY-r.top)+'px')});
+  });
+  /* voortgang */
+  cancelAnimationFrame(progRaf);
+  const t0 = performance.now();
+  (function tick(now){
     let done = true;
     pctEls.forEach((e,i)=>{
-      const p = Math.min(99, Math.round(99*(1-Math.pow(1-Math.min(1,(now-t0)/durs[i]),3))));
-      e.textContent = p+'%'; barEls[i].style.width=p+'%'; if(p<99) done=false;
+      const k = Math.min(1,(now-t0)/(2600+i*300));
+      const p = Math.round(progTargets[i]*(1-Math.pow(1-k,3)));
+      e.textContent = p+'%'; barEls[i].style.width = p+'%'; if(k<1) done = false;
     });
-    if(!done) requestAnimationFrame(tick);
+    if(!done) progRaf = requestAnimationFrame(tick);
+  })(t0);
+  /* aantallen tellen op */
+  cardsEl.querySelectorAll('[data-n]').forEach((e,i)=>{
+    const target = +e.dataset.n, s0 = performance.now()+900+i*40;
+    (function f(now){const k=Math.max(0,Math.min(1,(now-s0)/1200));e.textContent=Math.round(target*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(performance.now());
+  });
+}
+
+function applyState(st){
+  $('engineName').textContent = st.engineName ?? '';
+  $('welcome').textContent = st.welcome ?? '';
+  $('promptTitle').textContent = st.promptTitle ?? '';
+  $('statusText').textContent = st.status ?? '';
+  const m = st.message || '';
+  const box = $('msgBox');
+  if(m !== msgKey){
+    msgKey = m;
+    box.classList.toggle('show', !!m);
+    if(m) typewrite($('msgText'), m); else $('msgText').textContent = '';
   }
-  requestAnimationFrame(tick);
+  const ck = JSON.stringify([st.cards, st.scanLabel, st.button]);
+  if(ck !== cardsKey){ cardsKey = ck; buildCards(st); }
+}
+applyState(CONFIG);
+
+/* live koppeling met de database: de agent schrijft naar dash/state */
+(async()=>{
+  try{
+    const db = await claude.use('db');
+    if(!db) return;
+    db.doc('dash/state').onSnapshot(snap=>{
+      if(snap.exists) applyState({...CONFIG, ...snap.data()});
+    });
+  }catch(e){}
 })();
 
-/* aantallen tellen op */
-document.querySelectorAll('[data-n]').forEach((e,i)=>{
-  const target=+e.dataset.n,t0=performance.now()+900+i*40;
-  (function f(now){const k=Math.max(0,Math.min(1,(now-t0)/1200));e.textContent=Math.round(target*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(performance.now());
-});
 /* nav actief */
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on')}));
 
